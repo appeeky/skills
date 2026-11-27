@@ -2,7 +2,7 @@
 name: appeeky-spec
 description: Improve and ship an app's App Store / Google Play listing with Appeeky Spec (appeeky.spec.yaml + appeeky/store). Use when asked to set up Appeeky Spec or listing-as-code in a repo, do ASO, change an app's name, subtitle, keywords, promotional text or descriptions, check keyword coverage, or push listing changes to App Store Connect or Google Play. The other appeeky-spec-* skills cover one area each - targets (keywords), localize, review (past releases), cofounder (the weekly review), reviews, competitors, social, ugc, ads, attribution, screenshots, seo (the website), visibility (AI assistants and the category chart), experiments (pricing and other tests), automation (GitHub Actions and CI) and server (a VM or container host).
 metadata:
-  version: 1.4.0
+  version: 1.5.0
 ---
 
 # Appeeky Spec
@@ -36,7 +36,8 @@ In a terminal the user runs, `init` with no options is a guided setup. It finds 
 2. Store access: `appstore` / `gps` CLIs with the user's keys (local), or `APPEEKY_API_KEY` with a store connected in Appeeky (hosted). Do not ask for or handle key files yourself.
    - Local App Store: `appstore accounts add`, or `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY`.
    - Local Google Play: `gps accounts add`, or `GPS_CREDENTIALS`.
-   - `--via auto` (default) uses a local CLI when installed, hosted when `APPEEKY_API_KEY` is set. `APPEEKY_API_KEY` also adds keyword popularity and ideas.
+   - `--via auto` (default) uses your own key first (an installed CLI, or store keys in the environment through npx), then hosted when `APPEEKY_API_KEY` is set. `APPEEKY_API_KEY` also adds keyword popularity and ideas.
+   - Hosted needs the stores connected in Appeeky for the account the key belongs to; `doctor` calls the gateway to check (`--offline` to skip).
 3. `init --name "<App>" --app-store <id> --google-play <package> --pull`, then fill `targets` (see appeeky-spec-targets).
 4. `doctor --json` lists everything still missing (store access, targets, the key, attribution, workflows, skills, `.gitignore`), each with its fix. Exit code 1 means something must be fixed.
 

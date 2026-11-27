@@ -2,7 +2,7 @@
 name: appeeky-spec-server
 description: Set up and operate Appeeky Spec on a machine or container host the user owns, end to end over SSH, with the published ghcr.io/appeeky/appeeky-spec image. Covers choosing a host (a VM with Docker on Hetzner, DigitalOcean, AWS, Google Cloud or an office machine, or a platform scheduler such as Railway cron, Fly, Render or Cloud Run Jobs), installing Docker, docker-compose.yml and a chmod 600 .env, the first dry run, reading the logs, the healthcheck ping, updating the image, several apps on one host, moving hosts and fixing a failed routine. Use when asked to "run Spec on my server", "set it up on a VPS / Hetzner / EC2", "deploy the Docker image", "docker compose for Appeeky Spec", "it stopped pushing on the server", "update the container", or "move it to another server". For GitHub Actions and workflow files use appeeky-spec-automation; for the weekly review content use appeeky-spec-cofounder.
 metadata:
-  version: 1.0.0
+  version: 1.1.0
 ---
 
 # Run Appeeky Spec on your own server
@@ -16,7 +16,7 @@ The image runs the same routines as the GitHub workflows. Each run clones the re
 | `weekly` | the co-founder review, opened as a pull request `listing/weekly-<date>` (needs the `-agent` image) |
 | `schedule` | stays up and runs the three on cron (supercronic). The compose file uses this |
 
-Images (linux/amd64 and arm64): `ghcr.io/appeeky/appeeky-spec:latest`, and `:latest-agent` with Claude Code and `gh` for `weekly`. Versioned tags exist too: `:0.5.0`, `:0.5`, `:0.5.0-agent`, `:0.5-agent`.
+Images (linux/amd64 and arm64): `ghcr.io/appeeky/appeeky-spec:latest`, and `:latest-agent` with Claude Code and `gh` for `weekly`. Versioned tags exist too, one per release: `:<x.y.z>`, `:<x.y>`, `:<x.y.z>-agent`, `:<x.y>-agent` (the version on npm, `npm view @appeeky/spec version`).
 
 ## 1. Choose where (the person decides)
 
@@ -32,7 +32,10 @@ docker run --rm --env-file app.env ghcr.io/appeeky/appeeky-spec push      # ever
 docker run --rm --env-file app.env ghcr.io/appeeky/appeeky-spec:latest-agent weekly
 ```
 
-Before choosing, make sure the repo is ready: `appeeky.spec.yaml` committed, stores connected in Appeeky (the container has no store CLIs or saved accounts, so it reaches the stores through the hosted gateways with `APPEEKY_API_KEY`; keep `via: auto` or `hosted` in the spec, not `local`), and for `weekly` the files `npx @appeeky/spec agents install` writes, committed.
+Before choosing, make sure the repo is ready: `appeeky.spec.yaml` committed, store access, and for `weekly` the files `npx @appeeky/spec agents install` writes, committed. Store access is one of:
+
+- **Hosted** (`via: auto` or `hosted`): the stores are connected in Appeeky for the account `APPEEKY_API_KEY` belongs to. A valid key from another account (an internal or service key) fails with "No appeeky-web account found"; `doctor` now calls the gateway and says so.
+- **The person's own store keys** (`via: auto` or `local`): the image has no store CLIs installed, so Spec runs them through npx (a pinned version) with the keys from the environment: `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_PRIVATE_KEY` (the .p8 contents) or `ASC_PRIVATE_KEY_PATH`; `GPS_CREDENTIALS` (the service account JSON) or `GOOGLE_APPLICATION_CREDENTIALS` (a path). Mount key files read-only (`./keys:/keys:ro`) and point the variables at `/keys/…`. With these set, `auto` uses them before the hosted gateway.
 
 ## 2. Install on the VM (over SSH)
 
@@ -61,7 +64,7 @@ ssh <host> 'chmod 600 ~/appeeky-spec/.env'
 grep -oE '^[A-Z_]+=.' .env | cut -d= -f1    # names that have a value
 ```
 
-`.env` variables (only these exist):
+`.env` variables:
 
 | Variable | What to put |
 | --- | --- |
@@ -69,6 +72,8 @@ grep -oE '^[A-Z_]+=.' .env | cut -d= -f1    # names that have a value
 | `GITHUB_TOKEN` | fine-grained token, "Only select repositories" → this repo, Contents: Read and write; Pull requests: Read and write too for `weekly`. Passed to git through a credential helper, never in a URL or log |
 | `APPEEKY_API_KEY` | appeeky.com/dashboard/settings: store access, analytics, AI visibility |
 | `BRANCH` (`main`), `SPEC_DIR` (`.`) | the branch merges land on; the folder with `appeeky.spec.yaml` |
+| `COMMIT_TO=pr` | `daily` commits to one pull request (`appeeky-spec/daily`, updated every day until merged) instead of straight to `BRANCH`, for a protected main. `push` still commits to `BRANCH`: it records there what it sent, so nothing goes out twice; let the token bypass the protection |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY` / `ASC_PRIVATE_KEY_PATH`; `GPS_CREDENTIALS` / `GOOGLE_APPLICATION_CREDENTIALS` | the person's own store keys instead of the hosted gateway (see above) |
 | `DAILY_AT` (`0 6 * * *`), `PUSH_EVERY` (`*/15 * * * *`, `off` to push by hand), `WEEKLY_AT` (off, e.g. `0 7 * * 1`) | cron times, UTC |
 | `PUSH_DRY_RUN=1` | `push` only shows what it would change, sends nothing |
 | `HEALTHCHECK_URL` | e.g. a healthchecks.io ping URL; `daily` pings it on success, `<url>/fail` on failure |
@@ -86,6 +91,8 @@ grep -oE '^[A-Z_]+=.' .env | cut -d= -f1    # names that have a value
 The paid keys (`DATAFORSEO_*`, `VISIBILITY_EVERY`, `FAL_KEY`) start spending on a schedule: add them only when the person asks.
 
 ## 3. First run
+
+`docker compose run --rm appeeky-spec preflight` checks now what the routines need: the spec in the repo, the weekly prompt, image and Claude token when `WEEKLY_AT` is set, and `doctor`, which calls the hosted gateways. `schedule` runs it on start too, so a missing piece shows in the first log lines, not on Monday.
 
 1. Start with `PUSH_DRY_RUN=1` in `.env`, then `docker compose up -d` and `docker compose logs -f`. Healthy output:
 
@@ -105,8 +112,9 @@ supercronic adds its own lines around each job. `Dry run: started following main
 
 ## 4. Operate it
 
-- **Update:** `docker compose pull && docker compose up -d`. To pin, set `APPEEKY_SPEC_IMAGE=ghcr.io/appeeky/appeeky-spec:0.5` and change it deliberately.
+- **Update:** `docker compose pull && docker compose up -d`. To pin, set `APPEEKY_SPEC_IMAGE=ghcr.io/appeeky/appeeky-spec:<x.y>-agent` (or without `-agent`) and change it deliberately: 0.x releases can change commands and files.
 - **Reboots:** `restart: unless-stopped` plus Docker enabled at boot brings it back. A container stopped with `docker compose stop` stays stopped; `docker compose up -d` again.
+- **Analytics CSVs:** `data pull` runs in `weekly`. `.appeeky/data/` is gitignored and every run starts from a fresh clone, so on a server they do not pile up: each weekly run reads the last 90 days. To keep a growing history, set `data: { commit: true }` in the spec (it commits revenue and other business data to the repo).
 - **Status:** `docker compose ps`, `docker compose logs --since 24h`. Logs rotate at 3 × 10 MB.
 - **Several apps:** one service and one env file each (`chmod 600` every one). Never point two services or two hosts at the same repo.
 
@@ -136,7 +144,7 @@ services:
    - Nothing ever pushed: merges land on another branch than `BRANCH`, or the listing change is outside `appeeky.spec.yaml` / `appeeky/store` (under `SPEC_DIR`).
    - `Fix these first, or pass --force.`: `check` found errors in the merged listing. Fix in a pull request; never add `--force`.
    - `<n> change(s) wait for the store`: name, subtitle or keywords need a new App Store version; a person runs `push --create-version <x.y.z>`. The tag stays, so it retries.
-   - Store errors: the store is not connected in Appeeky, `APPEEKY_API_KEY` missing, or the spec says `via: local`.
+   - Store errors: the store is not connected in Appeeky for the key's account (`No appeeky-web account found`), `APPEEKY_API_KEY` missing, or `via: local` without store keys in the environment.
    - Daily red at `verify --playbook`: the one daily step that fails the run; run `npx @appeeky/spec verify --playbook --json` in the repo.
    - Weekly: `This image has no agent` (use `:latest-agent`), `Set CLAUDE_CODE_OAUTH_TOKEN …`, `No review prompt …` (commit `agents install` output), `Nothing proposed.` (often no store is free to change).
 3. Run `npx @appeeky/spec doctor --json` locally in the repo with the same keys for anything else. Propose fixes to the repo as a pull request.
@@ -154,6 +162,6 @@ services:
 - Turning off `PUSH_DRY_RUN` before the person has seen the dry runs and agreed.
 - Running the same repo from two hosts (or the server and a second copy) at once: double commits and pushes.
 - Using `:latest` with `WEEKLY_AT` set: `weekly` needs `:latest-agent`.
-- Setting `via: local` for a container that has no store CLIs or accounts.
+- Setting `via: local` in a container without store keys in its environment (it has no saved accounts).
 - Adding paid keys (DataForSEO, `VISIBILITY_EVERY`, `FAL_KEY`) the person did not ask for.
 - Forcing a push (`--force`) or running `push --yes` by hand to "unstick" the routine: fix the cause and let the next run push.
