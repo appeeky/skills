@@ -2,12 +2,12 @@
 name: appeeky-spec-social
 description: Draft, check and measure organic social posts, and handle comments, in an Appeeky Spec repo (appeeky/social/). Use when asked what to post this week, to announce a release or feature on X, Instagram, TikTok, LinkedIn, Pinterest, Reddit, YouTube, Threads, Facebook or Bluesky, to write or fix a post draft, why `social check` fails, how past posts did, which hooks work, to schedule posts, or to answer, hide, like or delete comments. Posts go out only after a person merges them. For making a creator video see appeeky-spec-ugc; for the store listing see appeeky-spec.
 metadata:
-  version: 1.0.0
+  version: 1.1.0
 ---
 
 # Organic social with Appeeky Spec
 
-Posts are files. You draft them in `appeeky/social/drafts/`, a person reviews them in a pull request, and they go out after the merge through the accounts connected in Appeeky. Needs `APPEEKY_API_KEY` and the Startup plan or above in Appeeky; accounts are connected in Appeeky, not in the repo.
+Posts are files. You draft them in `appeeky/social/drafts/`, a person reviews them in a pull request, and they go out after the merge through the accounts connected in Appeeky. Needs `APPEEKY_API_KEY` and the Startup plan or above in Appeeky; accounts are connected in Appeeky (which keeps their tokens and refreshes them), not in the repo; `social connect <platform>` gives the sign-in link to connect or reconnect one without the dashboard.
 
 Run commands as `npx @appeeky/spec <command> --json`.
 
@@ -17,16 +17,24 @@ Run commands as `npx @appeeky/spec <command> --json`.
 
 | File | Holds |
 | --- | --- |
-| `accounts.yaml` | connected accounts: `id`, `platform`, `name`, `active`. Draft only for these |
+| `accounts.yaml` | `checkedAt` and the connected accounts: `id`, `platform`, `name`, `active`, and for one that does not work `problem` (`needs reconnecting`, `turned off`) and `lastError`. Draft only for active ones |
 | `posts.jsonl` | posts made through Appeeky: `status`, `text`, `scheduledFor`, per platform `url`, `publishedAt`, `error`, `draft` (in the TikTok inbox) and `metrics` (views, impressions, reach, likes, comments, shares, reposts, saves, clicks) |
 | `native-posts.jsonl` | posts made in each platform's own app, same metrics. Often most of an account's history |
 | `comments.jsonl` | recent comments (`own: true` is the account itself, `repliedAt` means answered) |
 | `insights.yaml` | followers and growth per account |
 | `summary.md` | last 30 days per platform and account, the posts that did best, what sits in the TikTok inbox, what is waiting to go out |
 
-The JSON output has counts and `warnings`. A file the API could not fill this time is kept from the last pull. If `appeeky/social/` is missing, the key or the connected accounts are missing: say so, do not guess handles.
+The JSON output has counts, `warnings` and `problems` (accounts that stopped working, and `social.accounts` entries no connected account matches, each with its `fix`). A file the API could not fill this time is kept from the last pull. If `appeeky/social/` is missing, the key or the connected accounts are missing: say so, do not guess handles.
 
 Also read before drafting: existing drafts (do not repeat one), `whatsNew` in `appeeky/store/**`, `status --json` and `log --json` (what shipped and won), `appeeky/reviews/summary.md` (what users love, in their words), `.appeeky/data/README.md` and the attribution files it lists (which channels and smart links bring installs that pay), and UGC experiments in `appeeky/experiments/` so posts and creator videos do not repeat each other.
+
+### Accounts that stop working
+
+A platform drops the connection when someone revokes the permission, changes the password, or the token can no longer be refreshed; Appeeky then marks the account `needsReconnect`. Nothing posts or reads on it until a person signs in again. Spec reports it everywhere it looks: `social pull` (a `fix` line), `doctor` (a `social` warning to look at, also in the server's preflight), the daily `alerts` (`social-account`, critical) and `social check` (`… needs reconnecting: run \`appeeky-spec social connect <platform>\``).
+
+`social connect <platform>` asks the Appeeky API for a sign-in link (and one for the phone, where the TikTok or Instagram app is signed in), prints it and waits until the account works (`--no-wait` to only print it, `--timeout <seconds>`, `--account @handle` when the platform has several). With one broken account on the platform it reconnects that one. It needs no spec, so on a Docker host: `docker compose exec spec appeeky-spec social connect tiktok`. The sign-in is the person's to do: give them the link, never sign in for them. If the API answers that it does not hand out links yet, the person reconnects at appeeky.com/dashboard.
+
+`social.accounts` in `appeeky.spec.yaml` (`["instagram:@app", "tiktok:@app"]`) limits pull, doctor and the alerts to this app's accounts when the Appeeky account has others connected.
 
 ## 2. Decide what to post
 
@@ -82,7 +90,7 @@ Put a smart link in the text when `attribution:` is set up, one per post or chan
 
 `social check --json` checks every draft still marked `draft` against `accounts.yaml` and exits 1 on any issue (`{ drafts: [{ file, issues }] }`). Fix and run again until `issues` is empty everywhere. The reasons it refuses:
 
-- `no connected account for …`; `… matches N … accounts (…): name the ones to post on … or write <platform>:all`
+- `<platform> <handle> needs reconnecting: run \`appeeky-spec social connect <platform>\`` (tell the person, do not draft around it); `no connected account for …`; `… matches N … accounts (…): name the ones to post on … or write <platform>:all`
 - `<platform>: <n>/<limit> characters`
 - `<platform> needs an image or video (media:)`, `youtube needs a video`, `youtube: needs exactly one video (media:), and no images`
 - `a post is either images or one video, not both`, `<n> images, at most <m>`, `<n> videos, at most <m>`
@@ -116,6 +124,7 @@ After the next `social pull` (daily in `listing-daily.yml`), find the sent post 
 
 ## Mistakes to avoid
 
+- Treating a `needs reconnecting` account as gone, or moving its post to another platform without asking: give the person the `social connect` link.
 - Drafting for a handle that is not in `accounts.yaml`, or a bare platform name when it has several accounts.
 - One text pasted to every platform: an X post over 280, a Reddit post with no subreddit, Instagram/TikTok/YouTube without media.
 - Promoting the app on TikTok without `disclosure: own_brand`, or posting an AI clip without `inbox_draft: true` / `synthetic_media: true`.
