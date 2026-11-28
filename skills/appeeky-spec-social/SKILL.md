@@ -2,7 +2,7 @@
 name: appeeky-spec-social
 description: Draft, check and measure organic social posts, and handle comments, in an Appeeky Spec repo (appeeky/social/). Use when asked what to post this week, to announce a release or feature on X, Instagram, TikTok, LinkedIn, Pinterest, Reddit, YouTube, Threads, Facebook or Bluesky, to write or fix a post draft, why `social check` fails, how past posts did, which hooks work, to schedule posts, or to answer, hide, like or delete comments. Posts go out only after a person merges them. For making a creator video see appeeky-spec-ugc; for the store listing see appeeky-spec.
 metadata:
-  version: 1.1.0
+  version: 1.1.1
 ---
 
 # Organic social with Appeeky Spec
@@ -32,7 +32,7 @@ Also read before drafting: existing drafts (do not repeat one), `whatsNew` in `a
 
 A platform drops the connection when someone revokes the permission, changes the password, or the token can no longer be refreshed; Appeeky then marks the account `needsReconnect`. Nothing posts or reads on it until a person signs in again. Spec reports it everywhere it looks: `social pull` (a `fix` line), `doctor` (a `social` warning to look at, also in the server's preflight), the daily `alerts` (`social-account`, critical) and `social check` (`… needs reconnecting: run \`appeeky-spec social connect <platform>\``).
 
-`social connect <platform>` asks the Appeeky API for a sign-in link (and one for the phone, where the TikTok or Instagram app is signed in), prints it and waits until the account works (`--no-wait` to only print it, `--timeout <seconds>`, `--account @handle` when the platform has several). With one broken account on the platform it reconnects that one. It needs no spec, so on a Docker host: `docker compose exec spec appeeky-spec social connect tiktok`. The sign-in is the person's to do: give them the link, never sign in for them. If the API answers that it does not hand out links yet, the person reconnects at appeeky.com/dashboard.
+`social connect <platform>` asks the Appeeky API for a sign-in link (the one the dashboard uses; on a phone it opens the TikTok or Instagram app when that is signed in), prints it with the time it works until (about 15 minutes), and waits until the account works (`--no-wait` to only print it, `--timeout <seconds>`, `--account @handle` when the platform has several). With one broken account on the platform it reconnects that one; with only one account on the platform it signs in again on that one (a fresh session), so it also refreshes an account that still works. It needs no spec, so on a Docker host: `docker compose exec spec appeeky-spec social connect tiktok`. The sign-in is the person's to do: give them the link, never sign in for them.
 
 `social.accounts` in `appeeky.spec.yaml` (`["instagram:@app", "tiktok:@app"]`) limits pull, doctor and the alerts to this app's accounts when the Appeeky account has others connected.
 

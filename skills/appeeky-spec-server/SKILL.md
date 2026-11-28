@@ -2,7 +2,7 @@
 name: appeeky-spec-server
 description: Set up and operate Appeeky Spec on a machine or container host the user owns, end to end over SSH, with the published ghcr.io/appeeky/appeeky-spec image. Covers choosing a host (a VM with Docker on Hetzner, DigitalOcean, AWS, Google Cloud or an office machine, or a platform scheduler such as Railway cron, Fly, Render or Cloud Run Jobs), installing Docker, docker-compose.yml and a chmod 600 .env, the first dry run, reading the logs, the healthcheck ping, updating the image, several apps on one host, moving hosts and fixing a failed routine. Use when asked to "run Spec on my server", "set it up on a VPS / Hetzner / EC2", "deploy the Docker image", "docker compose for Appeeky Spec", "it stopped pushing on the server", "update the container", or "move it to another server". For GitHub Actions and workflow files use appeeky-spec-automation; for the weekly review content use appeeky-spec-cofounder.
 metadata:
-  version: 1.2.0
+  version: 1.2.1
 ---
 
 # Run Appeeky Spec on your own server
@@ -116,7 +116,7 @@ supercronic adds its own lines around each job. `Dry run: started following main
 - **Reboots:** `restart: unless-stopped` plus Docker enabled at boot brings it back. A container stopped with `docker compose stop` stays stopped; `docker compose up -d` again.
 - **Analytics CSVs:** `data pull` runs in `weekly`. `.appeeky/data/` is gitignored and every run starts from a fresh clone, so on a server they do not pile up: each weekly run reads the last 90 days. To keep a growing history, set `data: { commit: true }` in the spec (it commits revenue and other business data to the repo).
 - **Status:** `docker compose ps`, `docker compose logs --since 24h`. Logs rotate at 3 × 10 MB.
-- **A social account stopped working** (the `social-account` alert, or a `social` warning in the preflight): the person signs in again. `docker compose exec spec appeeky-spec social connect tiktok` prints the sign-in link (and one for the phone) and waits until the account works; give them the link, the sign-in is theirs. Until the Appeeky API hands out links, it says so and they reconnect at appeeky.com/dashboard.
+- **A social account stopped working** (the `social-account` alert, or a `social` warning in the preflight): the person signs in again. `docker compose exec spec appeeky-spec social connect tiktok` prints the sign-in link (it works for about 15 minutes) and waits until the account works; give them the link, the sign-in is theirs. To refresh a session that still works, run the same: with one account on the platform it signs in again on that one.
 - **Several apps:** one service and one env file each (`chmod 600` every one). Never point two services or two hosts at the same repo.
 
 ```yaml
