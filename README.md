@@ -1,5 +1,7 @@
 # Appeeky skills
 
+<img src="assets/cover.gif" alt="Animated pixel-art night sky over a hilltop: a puffin in a scarf hops between Grok, Claude Code, Codex and Cursor on the left and Gemini CLI, opencode, T3 Code and Zed on the right. Above them: Skills that teach your agent app growth, the install command and twelve of the skills, from listing and push to social, slideshows, ads and AI visibility." width="100%" />
+
 Agent skills for [Appeeky Spec](https://spec.appeeky.com): they teach your coding agent (Claude Code, Codex, Cursor, Gemini CLI, opencode and the rest) how to grow an app from its repo.
 
 ```bash
@@ -7,6 +9,14 @@ npx skills add appeeky/skills
 ```
 
 Then ask your agent: "Set up Appeeky Spec for this app."
+
+Some things to ask once it is set up:
+
+- "Which searches should we target next?"
+- "Did last week's subtitle change work?"
+- "Reply to the new one-star reviews."
+- "Make a TikTok slideshow from the questions in our comments."
+- "Run the weekly review and open the pull request."
 
 | Skill | Use it for |
 | --- | --- |
@@ -30,5 +40,27 @@ Then ask your agent: "Set up Appeeky Spec for this app."
 | `appeeky-spec-server` | Running it on a VM or container host: Docker, the `.env`, logs, updates |
 
 Install one with `npx skills add appeeky/skills --skill appeeky-spec-server`.
+
+## Slideshows
+
+`appeeky-spec-slideshows` makes TikTok photo slideshows and Instagram carousels with [open-slideshow](https://github.com/appeeky/open-slideshow), a free tool that renders and checks the slides on your machine. Run from a Spec repo, it reads the brand, listing, reviews, comments and screenshots from `appeeky/`, and every slideshow goes out as a social draft through a pull request.
+
+```bash
+npx skills add appeeky/skills --skill appeeky-spec-slideshows
+npx -y @appeeky/open-slideshow agent claude    # or codex, cursor: its tools and skill
+npx @appeeky/spec social slideshow             # decks, their drafts, views and the idea queue
+```
+
+What your agent does with it:
+
+| Ask | What happens |
+| --- | --- |
+| "What should our next slideshow be?" | Ideas from questions in comments, wishes in reviews and your listing's features (`ideas_collect`) |
+| "Make it" | A deck in your brand, rendered and checked for TikTok's buttons, small text and busy photos |
+| "Show the app in it" | A slide with your own screenshot from `appeeky/screenshots/` in a phone |
+| "Test two hooks" | The same deck with two covers, sent as drafts on different days; a winner once each has 300+ views |
+| "Part 2" / "the same in German" | The next part of a series, or the deck in another store language with the same photos |
+| "What worked?" | After `social pull`, which templates, hooks and posting times beat your usual post |
+| "Send it" | A draft in `appeeky/social/drafts/`, checked with `social check`; `social push` sends it after the merge |
 
 These files are copied here automatically from Appeeky Spec, so they always match the CLI on npm (`@appeeky/spec`). Edits made here are overwritten by the next copy.
