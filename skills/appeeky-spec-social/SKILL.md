@@ -50,7 +50,7 @@ One file per post: `appeeky/social/drafts/<date>-<slug>.yaml`. The schema is str
 accounts: [twitter, tiktok:@sleepysounds]
 text: "Fan sounds are here. Pick a fan, set a timer, sleep."
 when: "2026-11-20T16:00:00Z"     # optional ISO time; without it, it goes out when sent (on merge)
-media: ["https://cdn.example.com/fan.mp4"]   # public URLs; type is read from the extension
+media: ["https://cdn.example.com/fan.mp4"]   # public URLs or repo files; type is read from the extension
 tiktok: { disclosure: own_brand, inbox_draft: true }
 why: "Fan sounds shipped in 3.2; 9 reviews asked for it (appeeky/reviews/summary.md)."
 ```
@@ -82,7 +82,17 @@ Disclosure rules to apply every time:
 - AI-generated or AI-altered media (UGC clips, generated images): on TikTok set `inbox_draft: true` so the creator adds TikTok's AI-generated label in the app before posting (Spec cannot set it); on YouTube set `synthetic_media: true`. `made_for_kids: true` only when the app is for children.
 - Reddit: a subreddit whose rules allow it, written for that community, saying plainly that the poster made the app. Never the same text in several subreddits.
 
-Media must be a public URL that exists. For a clip rendered with `ugc generate --local`, use the `videoUrl` the brief recorded. If there is none, write the draft and say a person has to add the media.
+Media is either public URLs or files in this repo, never both in one draft. A repo file is written from the repo root (`appeeky/social/slides/decks/<deck>/renders/01.jpg`), committed with the draft, and uploaded to Appeeky when `push` sends it, in the order listed; `check` says when one is missing. For a clip rendered with `ugc generate --local`, use the `videoUrl` the brief recorded. If there is none, write the draft and say a person has to add the media.
+
+### Slideshows (TikTok photo posts, Instagram carousels)
+
+Make them with open-slideshow, a free tool that renders and checks the slides on this machine: `npx -y @appeeky/open-slideshow agent claude` (or `codex`, `cursor`) once, or the MCP server `npx -y @appeeky/open-slideshow mcp`. Run from this repo, it works in Spec mode:
+
+- The brand comes from this repo: `appeeky/playbook.md`, the listing in `appeeky/store/`, the app in `appeeky.spec.yaml`. Hooks in `posts.jsonl` are not repeated. Brand facts the playbook does not hold (tone, words to avoid, call to action) go in `appeeky/social/slides/open-slideshow.yaml`.
+- Decks and their renders live in `appeeky/social/slides/`. Commit them with the draft.
+- Publishing with the `spec-draft` provider writes `appeeky/social/drafts/<deck>.yaml` with the rendered slides as repo files in `media:`, the caption as `text`, `tiktok.title` and the image credits in `why`. Review it like any draft: add `disclosure: own_brand` when it promotes the app, run `social check`, open the pull request. `push` uploads the slides after merge.
+- Never publish a slideshow straight from open-slideshow in a Spec repo: it goes through the draft and the review like every other post.
+- `social slideshow` (`--json`) lists the decks, their drafts and results. Ideas, hook tests, series, translations, reposts, screenshots, preview and video: see appeeky-spec-slideshows.
 
 Put a smart link in the text when `attribution:` is set up, one per post or channel, so the post is measured: `experiment add --type other --link <channel> --metric link_clicks --hypothesis "…"` prints it. It creates the link in the attribution service, so run it only when the user agrees. Use `link_installs` for an app on Google Play; App Store link installs cannot be counted.
 
@@ -93,6 +103,7 @@ Put a smart link in the text when `attribution:` is set up, one per post or chan
 - `<platform> <handle> needs reconnecting: run \`appeeky-spec social connect <platform>\`` (tell the person, do not draft around it); `no connected account for …`; `… matches N … accounts (…): name the ones to post on … or write <platform>:all`
 - `<platform>: <n>/<limit> characters`
 - `<platform> needs an image or video (media:)`, `youtube needs a video`, `youtube: needs exactly one video (media:), and no images`
+- `media: <file> is not in the repo`, `media: <file> is not an image or video file`, `media: use URLs or repo files, not both in one draft`
 - `a post is either images or one video, not both`, `<n> images, at most <m>`, `<n> videos, at most <m>`
 - TikTok: `disclosure … can't be privacy only_me` (unless `inbox_draft: true`), title over 90, photo keys on a video or video keys on images, `cover_index` past the last image
 - YouTube title over 100 (or no title and a first line over 100); Reddit missing `subreddit`, title over 300

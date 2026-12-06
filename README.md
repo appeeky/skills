@@ -19,6 +19,7 @@ Then ask your agent: "Set up Appeeky Spec for this app."
 | `appeeky-spec-competitors` | Finding competitors, reading their changes, what to do when one moves |
 | `appeeky-spec-screenshots` | App Store screenshot sets, their sizes and counts, screenshot tests |
 | `appeeky-spec-social` | Posts as files for every platform, `social check`, comments and replies |
+| `appeeky-spec-slideshows` | Slideshows and carousels with open-slideshow: ideas from comments and reviews, hook tests, series, translations, results |
 | `appeeky-spec-ugc` | Creator personas, video briefs, cost first, which hooks worked |
 | `appeeky-spec-ads` | Apple Search Ads on your key, Meta and TikTok, paid searches that should be targets |
 | `appeeky-spec-attribution` | Where installs and revenue come from: the SDK, smart links, `data pull` |

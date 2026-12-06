@@ -94,6 +94,7 @@ For "what should we do this week" or a scheduled run, follow appeeky-spec-cofoun
 | Competitors and their moves | appeeky-spec-competitors |
 | App Store screenshots and screenshot tests | appeeky-spec-screenshots |
 | Social posts and comments | appeeky-spec-social |
+| TikTok slideshows and Instagram carousels | appeeky-spec-slideshows |
 | UGC and creator videos | appeeky-spec-ugc |
 | Apple Search Ads, Meta and TikTok | appeeky-spec-ads |
 | Install attribution, smart links, the app's numbers | appeeky-spec-attribution |
