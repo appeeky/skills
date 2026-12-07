@@ -27,7 +27,7 @@ If none is set up, say which one fits and stop; never estimate a channel that ha
 
 A person does the key setup; you give the steps:
 
-1. In Apple Search Ads → Account Settings → API, invite an API user with a read role and upload its public key.
+1. In Apple Ads → Account Settings → API, invite an API user with a read role and upload its public key.
 2. Save it on the App Store Connect CLI account the spec uses (`stores.appStore.account`, or the CLI's default):
    ```bash
    appstore accounts search-ads my-team --client-id SEARCHADS.… --team-id SEARCHADS.… --key-id … --private-key-path ./searchads-private-key.pem
@@ -36,6 +36,8 @@ A person does the key setup; you give the steps:
 
 Never ask for the private key in chat, and never commit the `.pem`.
 
+Spec reads the Apple Ads Platform API (`api.ads.apple.com/v1`), so a CLI account needs App Store Connect CLI 0.3.0 or later. An older spec with `searchAds.orgId`, or `ASA_ORG_ID` in CI, keeps working: the old organization id is matched to the ad account it became. `ASA_AD_ACCOUNT_ID` is the new name.
+
 Optional scoping in the spec, only when needed:
 
 ```yaml
@@ -43,7 +45,7 @@ stores:
   appStore:
     appId: "1234567890"
     searchAds:
-      orgId: "1234567"        # only when the key reaches more than one organization
+      adAccountId: "1234567"  # only when the key reaches more than one ad account
       campaigns: ["987654"]   # optional: only these campaign ids
 ```
 
